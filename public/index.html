@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vendas - Sistema Tradicional</title>
+    <style>
+        body { 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+            background-color: #f5f6fa; 
+            margin: 0; padding: 40px; 
+            display: flex; justify-content: center;
+        }
+        .card { 
+            background: white; padding: 30px; border-radius: 12px; 
+            width: 100%; max-width: 450px; 
+            box-shadow: 0 10px 20px rgba(0,0,0,0.1); text-align: center;
+        }
+        h1 { color: #2c3e50; font-size: 24px; margin-bottom: 5px; }
+        .subtitle { color: #e74c3c; font-size: 14px; margin-bottom: 30px; font-weight: bold; }
+        
+        /* Animação simulando o carregamento da página */
+        .loader {
+            width: 100%; height: 5px; background-color: #3498db;
+            position: fixed; top: 0; left: 0;
+            animation: loading 0.6s ease-out forwards;
+        }
+        @keyframes loading {
+            0% { width: 0%; opacity: 1; }
+            80% { width: 100%; opacity: 1; }
+            100% { width: 100%; opacity: 0; }
+        }
+        
+        .stock-display { background-color: #ecf0f1; padding: 20px; border-radius: 8px; margin-bottom: 30px; }
+        .stock-number { font-size: 64px; font-weight: bold; color: #2980b9; margin: 10px 0; }
+        .stock-label { color: #34495e; font-size: 16px; text-transform: uppercase; letter-spacing: 1px; }
+        input { padding: 12px; font-size: 18px; width: 100px; border: 2px solid #bdc3c7; border-radius: 6px; text-align: center; }
+        button { padding: 12px 24px; font-size: 18px; background-color: #27ae60; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; }
+        button:hover { background-color: #2ecc71; }
+        .action-area { display: flex; gap: 10px; justify-content: center; margin-bottom: 20px;}
+        form { margin: 0; }
+        .obs { font-size: 12px; color: #7f8c8d; font-style: italic; background: #eee; padding: 10px; border-radius: 4px;}
+    </style>
+</head>
+<body>
+    <div class="loader"></div>
+    <div class="card">
+        <h1>Portal do Representante</h1>
+        <div class="subtitle">Sistema de Gestão de Vendas - Acesso Restrito</div>
+        
+        <div class="stock-display">
+            <div class="stock-label">Estoque Atual no Banco:</div>
+            <div class="stock-number">{{STOCK}}</div>
+            <div class="stock-label">Caixas</div>
+        </div>
+        
+        <form action="/vender" method="POST" class="action-area">
+            <input type="number" name="quantity" placeholder="Qtd" min="1" required>
+            <button type="submit">Vender</button>
+        </form>
+        
+
+
+        <form action="/reset" method="POST" style="margin-top: 30px;">
+            <button type="submit" style="background: transparent; color: #7f8c8d; border: 1px solid #bdc3c7; font-size: 14px;">↻ Resetar Estoque</button>
+        </form>
+    </div>
+</body>
+</html>
