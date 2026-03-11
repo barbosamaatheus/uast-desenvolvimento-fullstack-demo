@@ -3,67 +3,191 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Vendas - Sistema Tradicional</title>
+    <title>Sistema de Gestão de Vendas - Acesso Restrito</title>
+    <!-- React & Babel via CDN -->
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/babel-standalone@6/babel.min.js"></script>
     <style>
         body { 
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
             background-color: #f5f6fa; 
-            margin: 0; padding: 40px; 
-            display: flex; justify-content: center;
+            margin: 0; 
+            padding: 40px; 
+            display: flex;
+            justify-content: center;
         }
         .card { 
-            background: white; padding: 30px; border-radius: 12px; 
-            width: 100%; max-width: 450px; 
-            box-shadow: 0 10px 20px rgba(0,0,0,0.1); text-align: center;
+            background: white; 
+            padding: 30px; 
+            border-radius: 12px; 
+            width: 100%;
+            max-width: 450px; 
+            box-shadow: 0 10px 20px rgba(0,0,0,0.1); 
+            text-align: center;
         }
         h1 { color: #2c3e50; font-size: 24px; margin-bottom: 5px; }
-        .subtitle { color: #e74c3c; font-size: 14px; margin-bottom: 30px; font-weight: bold; }
-        
-        /* Animação simulando o carregamento da página */
-        .loader {
-            width: 100%; height: 5px; background-color: #3498db;
-            position: fixed; top: 0; left: 0;
-            animation: loading 0.6s ease-out forwards;
+        .subtitle { color: #7f8c8d; font-size: 14px; margin-bottom: 30px; font-weight: bold; }
+        .stock-display {
+            background-color: #ecf0f1;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 30px;
         }
-        @keyframes loading {
-            0% { width: 0%; opacity: 1; }
-            80% { width: 100%; opacity: 1; }
-            100% { width: 100%; opacity: 0; }
-        }
-        
-        .stock-display { background-color: #ecf0f1; padding: 20px; border-radius: 8px; margin-bottom: 30px; }
         .stock-number { font-size: 64px; font-weight: bold; color: #2980b9; margin: 10px 0; }
         .stock-label { color: #34495e; font-size: 16px; text-transform: uppercase; letter-spacing: 1px; }
-        input { padding: 12px; font-size: 18px; width: 100px; border: 2px solid #bdc3c7; border-radius: 6px; text-align: center; }
-        button { padding: 12px 24px; font-size: 18px; background-color: #27ae60; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; }
+        .action-area {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+        }
+        input { 
+            padding: 12px; 
+            font-size: 18px; 
+            width: 100px; 
+            border: 2px solid #bdc3c7; 
+            border-radius: 6px; 
+            text-align: center;
+        }
+        input:focus { outline: none; border-color: #3498db; }
+        button { 
+            padding: 12px 24px; 
+            font-size: 18px; 
+            background-color: #27ae60; 
+            color: white; 
+            border: none; 
+            border-radius: 6px; 
+            cursor: pointer; 
+            font-weight: bold;
+            transition: background 0.3s;
+        }
         button:hover { background-color: #2ecc71; }
-        .action-area { display: flex; gap: 10px; justify-content: center; margin-bottom: 20px;}
-        form { margin: 0; }
-        .obs { font-size: 12px; color: #7f8c8d; font-style: italic; background: #eee; padding: 10px; border-radius: 4px;}
+        button:disabled { background-color: #95a5a6; cursor: not-allowed; }
+        .message { 
+            margin-top: 20px; 
+            padding: 15px; 
+            border-radius: 6px; 
+            font-weight: 500; 
+            font-size: 15px;
+        }
+        .error { background-color: #fadbd8; color: #c0392b; border: 1px solid #f1948a; }
+        .success { background-color: #d5f5e3; color: #27ae60; border: 1px solid #abebc6; }
+        .info { background-color: #d6eaf8; color: #2980b9; border: 1px solid #a9cce3; }
+        .reset-btn {
+            margin-top: 30px;
+            background-color: transparent;
+            color: #7f8c8d;
+            border: 1px solid #bdc3c7;
+            padding: 5px 10px;
+            font-size: 12px;
+            cursor: pointer;
+        }
+        .reset-btn:hover { background-color: #ecf0f1; }
     </style>
 </head>
 <body>
-    <div class="loader"></div>
-    <div class="card">
-        <h1>Portal do Representante</h1>
-        <div class="subtitle">Sistema de Gestão de Vendas - Acesso Restrito</div>
-        
-        <div class="stock-display">
-            <div class="stock-label">Estoque Atual no Banco:</div>
-            <div class="stock-number">{{STOCK}}</div>
-            <div class="stock-label">Caixas</div>
-        </div>
-        
-        <form action="/vender" method="POST" class="action-area">
-            <input type="number" name="quantity" placeholder="Qtd" min="1" required>
-            <button type="submit">Vender</button>
-        </form>
-        
+    <div id="root"></div>
 
+    <script type="text/babel">
+        function App() {
+            const [stock, setStock] = React.useState('...');
+            const [quantity, setQuantity] = React.useState('');
+            const [status, setStatus] = React.useState(null); // { text, type }
+            const [loading, setLoading] = React.useState(false);
 
-        <form action="/reset" method="POST" style="margin-top: 30px;">
-            <button type="submit" style="background: transparent; color: #7f8c8d; border: 1px solid #bdc3c7; font-size: 14px;">↻ Resetar Estoque</button>
-        </form>
-    </div>
+            React.useEffect(() => {
+                fetchStock();
+            }, []);
+
+            const fetchStock = async () => {
+                try {
+                    const response = await fetch('/api/stock');
+                    const data = await response.json();
+                    setStock(data.stock);
+                } catch (error) {
+                    setStatus({ text: 'Erro ao conectar com o servidor.', type: 'error' });
+                }
+            };
+
+            const handleSell = async () => {
+                if (!quantity || isNaN(quantity) || quantity <= 0) return;
+                
+                setLoading(true);
+                // Não precisa mais piscar a tela, a SPA só mostra "processando"
+                setStatus({ text: 'Processando venda...', type: 'info' });
+                
+                try {
+                    const response = await fetch('/api/sell', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ quantity: Number(quantity) })
+                    });
+                    
+                    const data = await response.json();
+                    
+                    if (data.success) {
+                        setStatus({ text: data.message, type: 'success' });
+                        // Atualiza localmente o estoque com o valor retornado
+                        setStock(data.remainingStock);
+                        setQuantity('');
+                    } else {
+                        setStatus({ text: data.message, type: 'error' });
+                        // NÃO atualizamos o estoque na tela caso a venda passe pelo erro, simulando o bug
+                    }
+                } catch (error) {
+                    setStatus({ text: 'Erro de conexão.', type: 'error' });
+                } finally {
+                    setLoading(false);
+                }
+            };
+
+            const handleReset = async () => {
+                await fetch('/api/reset', { method: 'POST' });
+                fetchStock();
+                setStatus(null);
+                setQuantity('');
+            };
+
+            return (
+                <div className="card">
+                    <h1>Portal do Representante</h1>
+                    <div className="subtitle">Visão SPA Dinâmica - Acesso Restrito</div>
+                    
+                    <div className="stock-display">
+                        <div className="stock-label">Estoque Atual na Tela</div>
+                        <div className="stock-number">{stock}</div>
+                        <div className="stock-label">Caixas</div>
+                    </div>
+                    
+                    <div className="action-area">
+                        <input 
+                            type="number" 
+                            placeholder="Qtd"
+                            value={quantity} 
+                            onChange={(e) => setQuantity(e.target.value)} 
+                            min="1"
+                            disabled={loading}
+                        />
+                        <button onClick={handleSell} disabled={loading || !quantity}>
+                            Realizar Venda
+                        </button>
+                    </div>
+
+                    {status && (
+                        <div className={`message ${status.type}`}>
+                            {status.text}
+                        </div>
+                    )}
+
+                    <button className="reset-btn" onClick={handleReset}>
+                        ↻ Resetar Estoque
+                    </button>
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
 </body>
 </html>

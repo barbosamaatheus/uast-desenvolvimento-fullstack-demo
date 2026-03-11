@@ -1,47 +1,53 @@
 const express = require('express');
-const fs = require('fs');
+const cors = require('cors');
 const path = require('path');
-const app = express();
 
-// Middleware para processar dados de formulários tradicionais (application/x-www-form-urlencoded)
+const app = express();
+app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
+app.use(cors());
+
+// Servir o arquivo estático diretamente do public para as requisições à raiz
+app.use(express.static(path.join(__dirname, 'public')));
 
 let productStock = 50;
 
-app.get('/', (req, res) => {
-    // Lê o arquivo HTML isolado e injeta a variável (simulando um template engine simples)
-    const indexPath = path.join(__dirname, 'public', 'index.html');
-    let html = fs.readFileSync(indexPath, 'utf8');
-    
-    // Substitui a tag {{STOCK}} pelo valor real do estoque antes de enviar a página inteira pro cliente
-    html = html.replace('{{STOCK}}', productStock);
-    
-    res.send(html);
+// API Endpoints para a SPA
+
+app.get('/api/stock', (req, res) => {
+    res.json({ stock: productStock });
 });
 
-app.post('/vender', (req, res) => {
-    const quantity = Number(req.body.quantity);
+app.post('/api/sell', (req, res) => {
+    const { quantity } = req.body;
     
-    // Simula atraso do processamento e da rede
+    // O problema de concorrência continua aqui: não há validação rigorosa ou locks!
+    // Apenas subtrai do estoque que existe na memória.
     setTimeout(() => {
         productStock -= quantity;
+        
         if (productStock < 0) {
-            console.log(`[ALERTA DE FURO DE ESTOQUE] Venda de ${quantity} processada. Novo estoque negativo: ${productStock}`);
+            console.log(`[ALERTA DE FURO DE ESTOQUE] Venda de ${quantity} aprovada na SPA. Estoque NEGATIVO: ${productStock}`);
         } else {
-            console.log(`[Venda OK] Quantidade: ${quantity}. Novo estoque: ${productStock}`);
+            console.log(`[Venda OK via API] Quantidade: ${quantity}. Novo estoque: ${productStock}`);
         }
         
-        // No modelo tradicional, fazemos o redirect (HTTP 302) para forçar o browser a recarregar a visualização (GET /)
-        res.redirect('/');
-    }, 800);
+        // Em vez de redirect HTTP 302, a SPA recebe apenas o dado (JSON)
+        res.json({ 
+            success: true, 
+            message: `Venda de ${quantity} concluída com sucesso!`, 
+            remainingStock: productStock 
+        });
+    }, 500);
 });
 
-app.post('/reset', (req, res) => {
+app.post('/api/reset', (req, res) => {
     productStock = 50;
-    res.redirect('/');
+    res.json({ success: true, stock: productStock });
 });
 
 const PORT = 3000;
 app.listen(PORT, () => {
-    console.log(`Servidor SSR Tradicional rodando em http://localhost:${PORT}`);
+    console.log(`Servidor API JSON rodando em http://localhost:${PORT}`);
+    console.log(`Frontend SPA estático servido na raiz /`);
 });
