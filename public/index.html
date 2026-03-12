@@ -3,11 +3,13 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Sistema de Gestão de Vendas - Acesso Restrito</title>
+    <title>Sistema de Gestão de Vendas - Tempo Real</title>
     <!-- React & Babel via CDN -->
     <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
     <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
     <script src="https://unpkg.com/babel-standalone@6/babel.min.js"></script>
+    <!-- Adicionando o Client do Socket.IO -->
+    <script src="https://cdn.socket.io/4.7.4/socket.io.min.js"></script>
     <style>
         body { 
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
@@ -27,12 +29,16 @@
             text-align: center;
         }
         h1 { color: #2c3e50; font-size: 24px; margin-bottom: 5px; }
-        .subtitle { color: #7f8c8d; font-size: 14px; margin-bottom: 30px; font-weight: bold; }
+        .subtitle { color: #f39c12; font-size: 14px; margin-bottom: 30px; font-weight: bold; }
         .stock-display {
             background-color: #ecf0f1;
             padding: 20px;
             border-radius: 8px;
             margin-bottom: 30px;
+            transition: background-color 0.3s;
+        }
+        .stock-display.updated {
+            background-color: #d5f5e3; /* Pisca verde quando o Websocket atualiza */
         }
         .stock-number { font-size: 64px; font-weight: bold; color: #2980b9; margin: 10px 0; }
         .stock-label { color: #34495e; font-size: 16px; text-transform: uppercase; letter-spacing: 1px; }
@@ -73,6 +79,7 @@
         .error { background-color: #fadbd8; color: #c0392b; border: 1px solid #f1948a; }
         .success { background-color: #d5f5e3; color: #27ae60; border: 1px solid #abebc6; }
         .info { background-color: #d6eaf8; color: #2980b9; border: 1px solid #a9cce3; }
+        .realtime { background-color: #fdebd0; color: #d35400; border: 1px solid #fad7a1; }
         .reset-btn {
             margin-top: 30px;
             background-color: transparent;
@@ -89,14 +96,32 @@
     <div id="root"></div>
 
     <script type="text/babel">
+        // Inicializa a conexão com o servidor WebSocket na mesma URL e porta
+        const socket = io();
+
         function App() {
             const [stock, setStock] = React.useState('...');
             const [quantity, setQuantity] = React.useState('');
-            const [status, setStatus] = React.useState(null); // { text, type }
+            const [status, setStatus] = React.useState(null); 
             const [loading, setLoading] = React.useState(false);
+            const [justUpdated, setJustUpdated] = React.useState(false);
 
             React.useEffect(() => {
+                // Busca o estoque inicial via HTTP tradicional (REST)
                 fetchStock();
+
+                // NOVIDADE: Fica ouvindo passivamente eventos de atualização jogados pelo servidor (WebSockets)
+                socket.on('stockUpdate', (newStock) => {
+                    console.log("Recebido evento Websocket de atualização: ", newStock);
+                    setStock(newStock);
+                    
+                    // Mostra um aviso visual de que a tela foi atualizada "sozinha" (ex.: por obra do outro representante)
+                    setStatus({ text: 'Estoque alterado! Tela atualizada em tempo real via WebSocket.', type: 'realtime' });
+                    setJustUpdated(true);
+                    setTimeout(() => { setJustUpdated(false); setStatus(null) }, 4000);
+                });
+
+                return () => socket.off('stockUpdate');
             }, []);
 
             const fetchStock = async () => {
